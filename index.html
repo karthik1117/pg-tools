@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrairieGrit Stripe Tax Filter</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f9fafb;
+    color: #111827;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+  header {
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 28px;
+    margin: 0 0 8px 0;
+    color: #1e40af;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 32px 0 12px 0;
+    color: #111827;
+  }
+  .subtitle {
+    color: #6b7280;
+    margin: 0;
+  }
+  details {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #1e40af;
+    user-select: none;
+  }
+  details[open] summary { margin-bottom: 12px; }
+  details ol { margin: 8px 0; padding-left: 24px; }
+  details li { margin-bottom: 6px; }
+  details code {
+    background: #f3f4f6;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .privacy-note {
+    background: #ecfdf5;
+    border-left: 3px solid #16a34a;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .upload-area {
+    background: white;
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: #1e40af;
+    background: #eff6ff;
+  }
+  .upload-area input[type="file"] {
+    display: none;
+  }
+  .upload-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+  .upload-text {
+    color: #374151;
+    margin: 0 0 8px 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .upload-hint {
+    color: #6b7280;
+    font-size: 13px;
+    margin: 0;
+  }
+  .hidden { display: none !important; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .stat-card.highlight {
+    background: #1e40af;
+    color: white;
+  }
+  .stat-card.highlight .stat-label,
+  .stat-card.highlight .stat-value {
+    color: white;
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+  .stat-card.highlight .stat-sub { color: #bfdbfe; }
+  .preview-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .preview-table-wrapper {
+    overflow-x: auto;
+    max-height: 400px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid #f3f4f6;
+    white-space: nowrap;
+  }
+  th {
+    background: #f9fafb;
+    font-weight: 600;
+    color: #374151;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.tax-highlight {
+    background: #fef3c7;
+    font-weight: 600;
+  }
+  tr.refund-row td {
+    color: #b91c1c;
+    background: #fef2f2;
+  }
+  .download-btn {
+    background: #1e40af;
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background 0.2s;
+  }
+  .download-btn:hover { background: #1e3a8a; }
+  .download-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+  .controls {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .controls label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .controls input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+  }
+  .error {
+    background: #fef2f2;
+    border-left: 4px solid #dc2626;
+    color: #991b1b;
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-top: 16px;
+  }
+  .warning {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    color: #92400e;
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .success-note {
+    background: #ecfdf5;
+    border-left: 4px solid #16a34a;
+    color: #166534;
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e7eb;
+    color: #6b7280;
+    font-size: 13px;
+    text-align: center;
+  }
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: #6b7280;
+  }
+  .spinner {
+    border: 3px solid #e5e7eb;
+    border-top: 3px solid #1e40af;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 12px;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>PrairieGrit Stripe Tax Filter</h1>
+    <p class="subtitle">Filter Stripe balance history exports to PrairieGrit marketplace orders, with tax converted to dollars.</p>
+  </header>
+
+  <details>
+    <summary>How to use this tool</summary>
+    <ol>
+      <li>In Stripe Dashboard, go to <strong>Transactions → All activity</strong>.</li>
+      <li>Apply filters: <strong>Type = Charges</strong> (and optionally also Refunds if you need to track returned tax), and your filing-period date range.</li>
+      <li>Click <strong>Export</strong>. Time zone: <strong>UTC</strong>. Columns: <strong>All columns</strong>. Format: CSV.</li>
+      <li>Once the CSV downloads (or arrives by email), drag it onto the area below, or click to select.</li>
+      <li>Review the summary statistics and preview the filtered data.</li>
+      <li>Click <strong>Download Filtered CSV</strong> for the accountant-ready file.</li>
+    </ol>
+    <div class="privacy-note">
+      <strong>Privacy:</strong> All processing happens in this browser tab. No data is uploaded to any server. You can disconnect from the internet after opening this page and the tool will still work.
+    </div>
+  </details>
+
+  <div id="upload-area" class="upload-area">
+    <input type="file" id="file-input" accept=".csv,text/csv">
+    <label for="file-input" style="cursor: pointer; display: block;">
+      <div class="upload-icon">📂</div>
+      <p class="upload-text">Drag a Stripe CSV here, or click to select</p>
+      <p class="upload-hint">Expecting a Stripe balance history export with metadata columns</p>
+    </label>
+  </div>
+
+  <div id="loading" class="loading hidden">
+    <div class="spinner"></div>
+    <p>Processing CSV...</p>
+  </div>
+
+  <div id="error" class="error hidden"></div>
+
+  <div id="results" class="hidden">
+
+    <div id="schemaInfo" class="success-note"></div>
+
+    <div class="controls">
+      <label>
+        <input type="checkbox" id="includeRefunds" checked>
+        Include refunds (with proportional tax computation)
+      </label>
+      <label>
+        <input type="checkbox" id="dropEmptyColumns" checked>
+        Drop columns that are 100% empty in filtered data
+      </label>
+    </div>
+
+    <h2>Summary</h2>
+    <div id="stats" class="stats-grid"></div>
+
+    <div id="refundWarning" class="warning hidden"></div>
+
+    <h2>Preview (first 15 rows)</h2>
+    <div class="preview-card">
+      <div class="preview-table-wrapper">
+        <table id="previewTable"></table>
+      </div>
+    </div>
+
+    <button id="downloadBtn" class="download-btn">Download Filtered CSV</button>
+  </div>
+
+  <footer>
+    <p>v1.0 · Built for PrairieGrit · All processing client-side · No data leaves your browser</p>
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  // --- Configuration -----------------------------------------------------
+
+  const PG_DESCRIPTION_PREFIX = 'PrairieGrit - Order';
+
+  // Columns to put first in the output (in this order), if they exist after processing
+  const FRONT_COLUMNS = [
+    'Created (UTC)',
+    'Type',
+    'id',
+    'Source',
+    'Description',
+    'WooCommerce Order ID',
+    'Customer Name',
+    'Customer Email',
+    'Amount',
+    'Fee',
+    'Net',
+    'Tax Amount (cents)',
+    'Tax Amount (USD)',
+    'Refunded Tax (cents)',
+    'Refunded Tax (USD)',
+    'Original Charge ID',
+    'Currency',
+    'Available On (UTC)'
+  ];
+
+  // Mapping for output column rename. Source col -> Target col.
+  // We consolidate tax columns: tax_amount (metadata) OR Tax Total (metadata) -> Tax Amount (cents)
+  const RENAME_MAP = {
+    'order_id (metadata)': 'WooCommerce Order ID',
+    'customer_name (metadata)': 'Customer Name',
+    'customer_email (metadata)': 'Customer Email'
+  };
+
+  // --- DOM ---------------------------------------------------------------
+
+  const uploadArea = document.getElementById('upload-area');
+  const fileInput = document.getElementById('file-input');
+  const loadingEl = document.getElementById('loading');
+  const errorEl = document.getElementById('error');
+  const resultsEl = document.getElementById('results');
+  const schemaInfoEl = document.getElementById('schemaInfo');
+  const statsEl = document.getElementById('stats');
+  const previewTable = document.getElementById('previewTable');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const refundWarning = document.getElementById('refundWarning');
+  const includeRefundsCheckbox = document.getElementById('includeRefunds');
+  const dropEmptyCheckbox = document.getElementById('dropEmptyColumns');
+
+  let lastProcessed = null; // { outputRows, outputColumns, stats, sourceFilename }
+
+  // --- Drag & drop -------------------------------------------------------
+
+  ['dragover', 'dragenter'].forEach(evt => {
+    uploadArea.addEventListener(evt, e => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    uploadArea.addEventListener(evt, e => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+    });
+  });
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer.files.length > 0) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files.length > 0) {
+      handleFile(e.target.files[0]);
+    }
+  });
+
+  includeRefundsCheckbox.addEventListener('change', () => {
+    if (lastProcessed) reprocess();
+  });
+  dropEmptyCheckbox.addEventListener('change', () => {
+    if (lastProcessed) reprocess();
+  });
+
+  downloadBtn.addEventListener('click', downloadCSV);
+
+  let sourceData = null;
+  let sourceFilename = null;
+
+  function reprocess() {
+    if (sourceData) {
+      processData(sourceData, sourceFilename);
+    }
+  }
+
+  // --- File handling -----------------------------------------------------
+
+  function handleFile(file) {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      showError('Please upload a CSV file. Got: ' + file.name);
+      return;
+    }
+    hideError();
+    resultsEl.classList.add('hidden');
+    loadingEl.classList.remove('hidden');
+
+    sourceFilename = file.name;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      worker: false,
+      complete: (results) => {
+        loadingEl.classList.add('hidden');
+        if (results.errors && results.errors.length > 0) {
+          console.warn('Parse warnings:', results.errors);
+        }
+        if (!results.data || results.data.length === 0) {
+          showError('CSV appears to be empty.');
+          return;
+        }
+        sourceData = results.data;
+        processData(results.data, file.name);
+      },
+      error: (err) => {
+        loadingEl.classList.add('hidden');
+        showError('Failed to parse CSV: ' + err.message);
+      }
+    });
+  }
+
+  // --- Tax extraction ----------------------------------------------------
+
+  function getTaxCents(row) {
+    // New schema (post-May 1)
+    const newTax = row['tax_amount (metadata)'];
+    if (newTax !== undefined && newTax !== '' && newTax !== null) {
+      const n = parseFloat(newTax);
+      if (!isNaN(n)) return n;
+    }
+    // Legacy schema (pre-May 1)
+    const oldTax = row['Tax Total (metadata)'];
+    if (oldTax !== undefined && oldTax !== '' && oldTax !== null) {
+      const n = parseFloat(oldTax);
+      if (!isNaN(n)) return n;
+    }
+    return 0;
+  }
+
+  function detectSchema(rows) {
+    let newCount = 0, oldCount = 0;
+    rows.forEach(r => {
+      if (r['tax_amount (metadata)'] && r['tax_amount (metadata)'] !== '') newCount++;
+      if (r['Tax Total (metadata)'] && r['Tax Total (metadata)'] !== '') oldCount++;
+    });
+    if (newCount > 0 && oldCount > 0) return 'mixed';
+    if (newCount > 0) return 'new';
+    if (oldCount > 0) return 'old';
+    return 'none';
+  }
+
+  // --- Filtering & transformation ----------------------------------------
+
+  function processData(rows, filename) {
+    hideError();
+    refundWarning.classList.add('hidden');
+
+    const includeRefunds = includeRefundsCheckbox.checked;
+    const dropEmpty = dropEmptyCheckbox.checked;
+
+    // 1. Schema detection
+    const schema = detectSchema(rows);
+    if (schema === 'none') {
+      showError('Could not find any tax data in this file. Expected columns "tax_amount (metadata)" or "Tax Total (metadata)". This might not be a Stripe balance history export with metadata columns. Make sure you exported with "All columns" option in Stripe.');
+      return;
+    }
+    let schemaLabel = '';
+    if (schema === 'new') schemaLabel = 'Post-May-2026 schema detected (tax_amount field)';
+    else if (schema === 'old') schemaLabel = 'Pre-May-2026 legacy schema detected (Tax Total field)';
+    else schemaLabel = 'Mixed schema detected — file spans the May 2026 cutover. Both tax columns are handled.';
+    schemaInfoEl.textContent = schemaLabel + '  · ' + rows.length + ' rows in source file.';
+
+    // 2. Index charges by Source (ch_xxx) for refund lookup
+    const chargeById = {};
+    const pgCharges = [];
+    const allRefunds = [];
+
+    rows.forEach(row => {
+      const type = (row.Type || '').toLowerCase().trim();
+      const description = (row.Description || '').trim();
+      const isPG = description.startsWith(PG_DESCRIPTION_PREFIX);
+
+      if (type === 'charge') {
+        // Index every charge, not just PG, so we can match refunds even if cross-stream
+        // (though refunds of non-PG charges will be filtered out below)
+        const chargeId = (row.Source || '').trim();
+        if (chargeId) {
+          chargeById[chargeId] = row;
+        }
+        if (isPG) {
+          pgCharges.push(row);
+        }
+      } else if (type === 'refund') {
+        allRefunds.push(row);
+      }
+    });
+
+    // 3. Process refunds — match to original charges, only include PG ones
+    const pgRefunds = [];
+    const unmatchedRefunds = [];
+
+    if (includeRefunds) {
+      allRefunds.forEach(refund => {
+        const originalChargeId = (refund.Source || '').trim();
+        const originalCharge = chargeById[originalChargeId];
+        if (!originalCharge) {
+          // Original charge not in this file
+          // We can't determine if it's PG or not — flag for user
+          unmatchedRefunds.push(refund);
+          return;
+        }
+        const origDesc = (originalCharge.Description || '').trim();
+        if (origDesc.startsWith(PG_DESCRIPTION_PREFIX)) {
+          // Proportional tax computation
+          const origAmount = parseFloat(originalCharge.Amount) || 0;
+          const origTaxCents = getTaxCents(originalCharge);
+          const refundAmount = Math.abs(parseFloat(refund.Amount) || 0);
+          let refundTaxCents = 0;
+          if (origAmount > 0 && origTaxCents > 0) {
+            refundTaxCents = Math.round((origTaxCents * refundAmount) / origAmount);
+          }
+          // Attach computed fields onto a copy of the refund row
+          const refundOut = Object.assign({}, refund);
+          refundOut['Original Charge ID'] = originalChargeId;
+          refundOut['Original Charge Description'] = origDesc;
+          refundOut['Refunded Tax (cents)'] = refundTaxCents;
+          refundOut['Refunded Tax (USD)'] = (refundTaxCents / 100).toFixed(2);
+          pgRefunds.push(refundOut);
+        }
+      });
+    }
+
+    // 4. Build unified output rows
+    const outputRows = [];
+
+    pgCharges.forEach(row => {
+      const out = Object.assign({}, row);
+      const taxCents = getTaxCents(row);
+      out['Tax Amount (cents)'] = taxCents;
+      out['Tax Amount (USD)'] = (taxCents / 100).toFixed(2);
+      out['Refunded Tax (cents)'] = '';
+      out['Refunded Tax (USD)'] = '';
+      out['Original Charge ID'] = '';
+      // Apply renames
+      Object.keys(RENAME_MAP).forEach(srcKey => {
+        if (srcKey in out) {
+          out[RENAME_MAP[srcKey]] = out[srcKey];
+          delete out[srcKey];
+        }
+      });
+      // Drop the consolidated tax source columns
+      delete out['tax_amount (metadata)'];
+      delete out['Tax Total (metadata)'];
+      outputRows.push(out);
+    });
+
+    pgRefunds.forEach(row => {
+      const out = Object.assign({}, row);
+      // For refunds, tax_amount on the refund itself is empty.
+      // We have Refunded Tax (cents)/(USD) already set.
+      out['Tax Amount (cents)'] = '';
+      out['Tax Amount (USD)'] = '';
+      // Apply renames
+      Object.keys(RENAME_MAP).forEach(srcKey => {
+        if (srcKey in out) {
+          out[RENAME_MAP[srcKey]] = out[srcKey];
+          delete out[srcKey];
+        }
+      });
+      delete out['tax_amount (metadata)'];
+      delete out['Tax Total (metadata)'];
+      outputRows.push(out);
+    });
+
+    if (outputRows.length === 0) {
+      showError('No PrairieGrit charges found in this file. Verify the file contains rows with Description starting with "' + PG_DESCRIPTION_PREFIX + '".');
+      return;
+    }
+
+    // 5. Sort chronologically
+    outputRows.sort((a, b) => {
+      const da = a['Created (UTC)'] || '';
+      const db = b['Created (UTC)'] || '';
+      return da.localeCompare(db);
+    });
+
+    // 6. Determine output columns
+    // Collect all column names that appear in any row
+    const allCols = new Set();
+    outputRows.forEach(r => Object.keys(r).forEach(k => allCols.add(k)));
+
+    // Drop 100%-empty columns if requested
+    let keptCols = Array.from(allCols);
+    if (dropEmpty) {
+      keptCols = keptCols.filter(col => {
+        return outputRows.some(r => {
+          const v = r[col];
+          return v !== undefined && v !== null && v !== '';
+        });
+      });
+    }
+
+    // Reorder: FRONT_COLUMNS first (only those that exist), then remaining alphabetical
+    const frontPresent = FRONT_COLUMNS.filter(c => keptCols.includes(c));
+    const remaining = keptCols.filter(c => !frontPresent.includes(c)).sort((a, b) =>
+      a.toLowerCase().localeCompare(b.toLowerCase())
+    );
+    const outputColumns = frontPresent.concat(remaining);
+
+    // 7. Stats
+    const stats = computeStats(pgCharges, pgRefunds, unmatchedRefunds, schema);
+
+    // 8. Render & save
+    lastProcessed = { outputRows, outputColumns, stats, sourceFilename: filename };
+    renderStats(stats);
+    renderPreview(outputRows, outputColumns);
+    handleUnmatchedRefunds(unmatchedRefunds);
+
+    resultsEl.classList.remove('hidden');
+  }
+
+  function computeStats(pgCharges, pgRefunds, unmatchedRefunds, schema) {
+    let grossAmount = 0, totalFee = 0, totalNet = 0;
+    let grossTaxCents = 0;
+    let chargesWithTax = 0;
+    const taxRates = [];
+
+    pgCharges.forEach(r => {
+      const amt = parseFloat(r.Amount) || 0;
+      const fee = parseFloat(r.Fee) || 0;
+      const net = parseFloat(r.Net) || 0;
+      const tax = getTaxCents(r);
+      grossAmount += amt;
+      totalFee += fee;
+      totalNet += net;
+      grossTaxCents += tax;
+      if (tax > 0) {
+        chargesWithTax++;
+        if (amt > 0) taxRates.push((tax / 100) / amt);
+      }
+    });
+
+    let refundAmount = 0, refundedTaxCents = 0;
+    pgRefunds.forEach(r => {
+      refundAmount += Math.abs(parseFloat(r.Amount) || 0);
+      refundedTaxCents += parseInt(r['Refunded Tax (cents)']) || 0;
+    });
+
+    // Sort tax rates for median
+    taxRates.sort((a, b) => a - b);
+    const medianRate = taxRates.length > 0
+      ? taxRates[Math.floor(taxRates.length / 2)]
+      : 0;
+
+    // Date range
+    const dates = pgCharges.map(r => r['Created (UTC)']).filter(Boolean).sort();
+    const dateRange = dates.length > 0
+      ? (dates[0].substring(0, 10) + ' → ' + dates[dates.length - 1].substring(0, 10))
+      : '';
+
+    return {
+      chargeCount: pgCharges.length,
+      refundCount: pgRefunds.length,
+      unmatchedRefundCount: unmatchedRefunds.length,
+      grossAmount,
+      totalFee,
+      totalNet,
+      grossTax: grossTaxCents / 100,
+      refundAmount,
+      refundedTax: refundedTaxCents / 100,
+      netTax: (grossTaxCents - refundedTaxCents) / 100,
+      chargesWithTax,
+      chargesNoTax: pgCharges.length - chargesWithTax,
+      medianRate,
+      dateRange,
+      schema
+    };
+  }
+
+  function renderStats(s) {
+    function fmtUSD(n) {
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtPct(n) {
+      return (n * 100).toFixed(2) + '%';
+    }
+
+    const cards = [
+      { label: 'Date Range', value: s.dateRange || 'N/A', sub: '' },
+      { label: 'PG Charges', value: s.chargeCount.toLocaleString(), sub: s.refundCount > 0 ? s.refundCount + ' refund(s) matched' : 'No refunds in scope' },
+      { label: 'Gross Amount', value: fmtUSD(s.grossAmount), sub: 'Sum of charges' },
+      { label: 'Stripe Fees', value: fmtUSD(s.totalFee), sub: '' },
+      { label: 'Net (Charges)', value: fmtUSD(s.totalNet), sub: 'Gross - Stripe fees' },
+      { label: 'Refunded Amount', value: fmtUSD(s.refundAmount), sub: s.refundCount + ' refund(s)' },
+      { label: 'Gross Tax', value: fmtUSD(s.grossTax), sub: s.chargesWithTax + ' / ' + s.chargeCount + ' charges have tax' },
+      { label: 'Refunded Tax', value: fmtUSD(s.refundedTax), sub: 'Proportional, from refund rows' },
+      { label: 'NET TAX OWED', value: fmtUSD(s.netTax), sub: 'Gross Tax - Refunded Tax', highlight: true },
+      { label: 'Median Tax Rate', value: fmtPct(s.medianRate), sub: 'On charges with tax > 0' }
+    ];
+
+    statsEl.innerHTML = cards.map(c => `
+      <div class="stat-card ${c.highlight ? 'highlight' : ''}">
+        <div class="stat-label">${c.label}</div>
+        <div class="stat-value">${c.value}</div>
+        ${c.sub ? '<div class="stat-sub">' + c.sub + '</div>' : ''}
+      </div>
+    `).join('');
+  }
+
+  function handleUnmatchedRefunds(unmatched) {
+    if (unmatched.length === 0) {
+      refundWarning.classList.add('hidden');
+      return;
+    }
+    refundWarning.classList.remove('hidden');
+    const total = unmatched.reduce((sum, r) => sum + Math.abs(parseFloat(r.Amount) || 0), 0);
+    refundWarning.innerHTML = `
+      <strong>⚠ ${unmatched.length} refund(s) total ${(total).toLocaleString('en-US', { style: 'currency', currency: 'USD' })} could not be matched to a charge in this file.</strong><br>
+      These refunds reference original charges that are not present in this CSV (likely paid in a prior period). The tax portion of these refunds is NOT included in the NET TAX OWED above.
+      To capture them, re-export Stripe with a wider date range that includes the original charges (e.g., add the prior 60 days), and re-upload.
+    `;
+  }
+
+  function renderPreview(rows, columns) {
+    const previewRows = rows.slice(0, 15);
+    const taxColIdx = {
+      cents: columns.indexOf('Tax Amount (cents)'),
+      usd: columns.indexOf('Tax Amount (USD)'),
+      refundCents: columns.indexOf('Refunded Tax (cents)'),
+      refundUsd: columns.indexOf('Refunded Tax (USD)')
+    };
+
+    const numericCols = new Set(['Amount', 'Fee', 'Net', 'Tax Amount (cents)', 'Tax Amount (USD)', 'Refunded Tax (cents)', 'Refunded Tax (USD)']);
+
+    let html = '<thead><tr>';
+    columns.forEach(col => {
+      html += '<th>' + escapeHtml(col) + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+
+    previewRows.forEach(row => {
+      const isRefund = (row.Type || '').toLowerCase() === 'refund';
+      html += '<tr' + (isRefund ? ' class="refund-row"' : '') + '>';
+      columns.forEach((col, idx) => {
+        let v = row[col];
+        if (v === undefined || v === null) v = '';
+        const isNum = numericCols.has(col);
+        const isTax = col === 'Tax Amount (USD)' || col === 'Refunded Tax (USD)';
+        const cls = (isNum ? 'num' : '') + (isTax && v !== '' ? ' tax-highlight' : '');
+        html += '<td' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + escapeHtml(String(v)) + '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    if (rows.length > 15) {
+      html += '<tfoot><tr><td colspan="' + columns.length + '" style="text-align:center; color: #6b7280; padding: 12px;">... and ' + (rows.length - 15) + ' more rows in download</td></tr></tfoot>';
+    }
+    previewTable.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // --- Download ----------------------------------------------------------
+
+  function downloadCSV() {
+    if (!lastProcessed) return;
+    const { outputRows, outputColumns, stats, sourceFilename } = lastProcessed;
+
+    // Build a 2D array for PapaParse.unparse
+    const data = [outputColumns];
+    outputRows.forEach(r => {
+      data.push(outputColumns.map(col => {
+        const v = r[col];
+        return v === undefined || v === null ? '' : v;
+      }));
+    });
+
+    const csv = Papa.unparse(data, {
+      quotes: false,
+      newline: '\r\n'
+    });
+
+    // Filename: prairiegrit_tax_<orig name>_<date>.csv
+    const base = sourceFilename.replace(/\.csv$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const today = new Date().toISOString().substring(0, 10);
+    const outName = 'prairiegrit_tax_' + base + '_' + today + '.csv';
+
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = outName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // --- Error display -----------------------------------------------------
+
+  function showError(msg) {
+    errorEl.textContent = msg;
+    errorEl.classList.remove('hidden');
+  }
+  function hideError() {
+    errorEl.classList.add('hidden');
+  }
+
+})();
+</script>
+</body>
+</html>
